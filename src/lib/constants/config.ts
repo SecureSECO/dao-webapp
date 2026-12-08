@@ -13,7 +13,7 @@ const DEV_DIAMOND_ADDRESS = '0xfc0f2AAbd1Ff6dCcCC749bDcD28AfbC5e72AE2dA';
 
 export const CONFIG = {
   VERIFICATION_API_URL:
-    'https://securesecodao-api.herokuapp.com/verification_api',
+    'https://secureseco.science.uu.nl/verification_api',
   SEARCHSECO_API_URL: 'https://searchseco-api.herokuapp.com/api',
   PR_MERGER_API_URL: 'https://securesecodao-pr-merger.herokuapp.com',
   DIAMOND_ADDRESS: import.meta.env.DEV
