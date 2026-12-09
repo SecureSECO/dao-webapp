@@ -77,9 +77,14 @@ jobs:
       - name: Install Playwright
         run: npx playwright install --with-deps
       - name: Build Storybook
+        env:
+          # Stories render disconnected wallets and do not need a live WalletConnect project.
+          VITE_APP_PROJECT_ID: '00000000000000000000000000000000'
         run: npm run build-storybook --quiet
       - name: Serve Storybook and run tests
-        # Sleep for 60 seconds after the storybook instance is running to give it time to set up properly
         run: |
-          npm i concurrently wait-on
-          npx concurrently -k -s first -n "SB,TEST" -c "magenta,blue" "npm run storybook" "npx wait-on tcp:6006 && sleep 60 && npm run test-storybook --maxWorkers=10"
+          ./node_modules/.bin/http-server storybook-static -a 127.0.0.1 -p 6006 --silent &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 http://127.0.0.1:6006/index.json > /dev/null
+          npm run test-storybook -- --url http://127.0.0.1:6006 --maxWorkers=2
