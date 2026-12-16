@@ -23,7 +23,7 @@ import {
   SortingOrder,
 } from 'alchemy-sdk';
 import { compareDesc, parseISO, sub } from 'date-fns';
-import { BigNumber } from 'ethers';
+import { BigNumber, constants } from 'ethers';
 
 export type UseDaoTransfersData = {
   daoTransfers: DaoTransfer[] | null;
@@ -211,6 +211,27 @@ export const transferCategoryToTokenType = (
   }
 };
 
+function getTransferAmount(transfer: AssetTransfersResult): BigNumber | null {
+  if (transfer.category === AssetTransfersCategory.ERC1155) {
+    const items = transfer.erc1155Metadata;
+    if (!items?.length) return null;
+
+    try {
+      return items.reduce(
+        (total, item) => total.add(item.value),
+        constants.Zero
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  if (transfer.category === AssetTransfersCategory.ERC721) return constants.One;
+
+  const value = transfer.rawContract.value;
+  return value == null ? null : BigNumber.from(value);
+}
+
 /**
  * Converts an AssetTransfersResult to a DaoTransfer type.
  * @param transfer The AssetTransfersResult to convert.
@@ -243,9 +264,7 @@ const transferToDaoTransfer = async (
     transferId: transfer.uniqueId,
     to: transfer.to,
     from: transfer.from,
-    amount: isNft
-      ? BigNumber.from(transfer.value)
-      : BigNumber.from(transfer.rawContract.value),
+    amount: getTransferAmount(transfer),
     token: tokenInfo,
   };
 };
